@@ -1,0 +1,240 @@
+SQL> SET LINESIZE 500
+SQL> SET PAGESIZE 200
+1.Create a procedure to display all customers
+SQL> CREATE OR REPLACE PROCEDURE show_customers
+  2  IS
+  3  BEGIN
+  4      FOR rec IN (SELECT customer_name FROM customer) LOOP
+  5          DBMS_OUTPUT.PUT_LINE(rec.customer_name);
+  6      END LOOP;
+  7  END;
+  8  /
+
+Procedure created.
+
+SQL> EXEC show_customers;
+
+Arun
+Kiran
+
+2.Display shipments of a given customer
+SQL> CREATE OR REPLACE PROCEDURE get_shipments(p_id NUMBER)
+  2  IS
+  3  BEGIN
+  4      FOR rec IN (SELECT shipment_id FROM shipment WHERE customer_id=p_id) LOOP
+  5          DBMS_OUTPUT.PUT_LINE(rec.shipment_id);
+  6      END LOOP;
+  7  END;
+  8  /
+
+Procedure created.
+
+SQL> EXEC get_shipments(1);
+
+101
+
+SQL> COMMIT;
+
+Commit complete.
+
+3.Find total cargo weight for a shipment
+SQL> CREATE OR REPLACE PROCEDURE total_weight(p_sid NUMBER, total OUT NUMBER)
+  2  IS
+  3  BEGIN
+  4      SELECT SUM(weight) INTO total FROM cargo WHERE shipment_id=p_sid;
+  5  END;
+  6  /
+
+Procedure created.
+
+SQL> DECLARE
+  2      res NUMBER;
+  3  BEGIN
+  4      total_weight(101,res);
+  5      DBMS_OUTPUT.PUT_LINE(res);
+  6  END;
+  7  /
+
+350
+
+4.Increase payment amount by given value
+SQL> CREATE OR REPLACE PROCEDURE update_payment(p_amt IN OUT NUMBER)
+  2  IS
+  3  BEGIN
+  4      p_amt := p_amt + 1000;
+  5  END;
+  6  /
+
+Procedure created.
+
+SQL> DECLARE
+  2      amt NUMBER := 5000;
+  3  BEGIN
+  4      update_payment(amt);
+  5      DBMS_OUTPUT.PUT_LINE(amt);
+  6  END;
+  7  /
+
+6000
+
+SQL> COMMIT;
+
+Commit complete.
+
+5.Handle error when no shipment found
+SQL> CREATE OR REPLACE PROCEDURE check_shipment(p_id NUMBER)
+  2  IS
+  3      sid NUMBER;
+  4  BEGIN
+  5      SELECT shipment_id INTO sid FROM shipment WHERE shipment_id=p_id;
+  6      DBMS_OUTPUT.PUT_LINE('Found: ' || sid);
+  7  EXCEPTION
+  8      WHEN NO_DATA_FOUND THEN
+  9          DBMS_OUTPUT.PUT_LINE('No Shipment Found');
+ 10  END;
+ 11  /
+
+Procedure created.
+
+SQL> EXEC check_shipment(999);
+
+No Shipment Found
+
+6.Display all cargo details using procedure
+SQL> CREATE OR REPLACE PROCEDURE show_cargo
+  2  IS
+  3      CURSOR c1 IS SELECT cargo_id, weight FROM cargo;
+  4      cid NUMBER;
+  5      wt NUMBER;
+  6  BEGIN
+  7      OPEN c1;
+  8      LOOP
+  9          FETCH c1 INTO cid, wt;
+ 10          EXIT WHEN c1%NOTFOUND;
+ 11          DBMS_OUTPUT.PUT_LINE(cid || ' - ' || wt);
+ 12      END LOOP;
+ 13      CLOSE c1;
+ 14  END;
+ 15  /
+
+Procedure created.
+
+SQL> EXEC show_cargo;
+
+201 - 150
+202 - 200
+
+SQL> COMMIT;
+
+Commit complete.
+
+7.Return total number of customers
+SQL> CREATE OR REPLACE FUNCTION count_customers
+  2  RETURN NUMBER
+  3  IS
+  4      total NUMBER;
+  5  BEGIN
+  6      SELECT COUNT(*) INTO total FROM customer;
+  7      RETURN total;
+  8  END;
+  9  /
+
+Function created.
+
+SQL> SELECT count_customers FROM dual;
+
+COUNT_CUSTOMERS
+---------------
+2
+
+8.Return total cargo weight for a shipment
+SQL> CREATE OR REPLACE FUNCTION get_weight(p_sid NUMBER)
+  2  RETURN NUMBER
+  3  IS
+  4      total NUMBER;
+  5  BEGIN
+  6      SELECT SUM(weight) INTO total FROM cargo WHERE shipment_id=p_sid;
+  7      RETURN total;
+  8  END;
+  9  /
+
+Function created.
+
+SQL> SELECT get_weight(101) FROM dual;
+
+GET_WEIGHT(101)
+---------------
+350
+
+SQL> COMMIT;
+
+Commit complete.
+
+9.Return payment status based on amount
+SQL> CREATE OR REPLACE FUNCTION payment_status(p_amt NUMBER)
+  2  RETURN VARCHAR2
+  3  IS
+  4  BEGIN
+  5      IF p_amt > 5000 THEN
+  6          RETURN 'HIGH';
+  7      ELSE
+  8          RETURN 'LOW';
+  9      END IF;
+ 10  END;
+ 11  /
+
+Function created.
+
+SQL> SELECT payment_status(6000) FROM dual;
+
+PAYMENT_STATUS(6000)
+---------------------
+HIGH
+
+10.Handle exception in function
+SQL> CREATE OR REPLACE FUNCTION find_customer(p_id NUMBER)
+  2  RETURN VARCHAR2
+  3  IS
+  4      cname VARCHAR2(20);
+  5  BEGIN
+  6      SELECT customer_name INTO cname FROM customer WHERE customer_id=p_id;
+  7      RETURN cname;
+  8  EXCEPTION
+  9      WHEN NO_DATA_FOUND THEN
+ 10          RETURN 'Not Found';
+ 11  END;
+ 12  /
+
+Function created.
+
+SQL> SELECT find_customer(999) FROM dual;
+
+FIND_CUSTOMER(999)
+------------------
+Not Found
+
+SQL> COMMIT;
+
+Commit complete.
+
+11.Return total shipments using cursor
+SQL> CREATE OR REPLACE FUNCTION count_shipments
+  2  RETURN NUMBER
+  3  IS
+  4      total NUMBER := 0;
+  5      CURSOR c1 IS SELECT shipment_id FROM shipment;
+  6  BEGIN
+  7      FOR rec IN c1 LOOP
+  8          total := total + 1;
+  9      END LOOP;
+ 10      RETURN total;
+ 11  END;
+ 12  /
+
+Function created.
+
+SQL> SELECT count_shipments FROM dual;
+
+COUNT_SHIPMENTS
+---------------
+1

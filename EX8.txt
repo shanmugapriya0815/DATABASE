@@ -1,0 +1,188 @@
+SQL> SET LINESIZE 500
+SQL> SET PAGESIZE 200
+1.Display number of customers updated
+SQL> DECLARE
+  2  BEGIN
+  3      UPDATE customer SET city='Chennai' WHERE customer_id=1;
+  4      DBMS_OUTPUT.PUT_LINE(SQL%ROWCOUNT || ' ROW UPDATED');
+  5  END;
+  6  /
+
+1 ROW UPDATED
+
+2.Display all customer names using cursor
+SQL> DECLARE
+  2      CURSOR c1 IS SELECT customer_name FROM customer;
+  3      cname customer.customer_name%TYPE;
+  4  BEGIN
+  5      OPEN c1;
+  6      LOOP
+  7          FETCH c1 INTO cname;
+  8          EXIT WHEN c1%NOTFOUND;
+  9          DBMS_OUTPUT.PUT_LINE(cname);
+ 10      END LOOP;
+ 11      CLOSE c1;
+ 12  END;
+ 13  /
+
+Arun
+Kiran
+
+SQL> COMMIT;
+
+Commit complete.
+
+3.Display shipments of a specific customer
+SQL> DECLARE
+  2      CURSOR c2(cid NUMBER) IS
+  3      SELECT shipment_id FROM shipment WHERE customer_id=cid;
+  4      sid shipment.shipment_id%TYPE;
+  5  BEGIN
+  6      OPEN c2(1);
+  7      LOOP
+  8          FETCH c2 INTO sid;
+  9          EXIT WHEN c2%NOTFOUND;
+ 10          DBMS_OUTPUT.PUT_LINE('Shipment: ' || sid);
+ 11      END LOOP;
+ 12      CLOSE c2;
+ 13  END;
+ 14  /
+
+Shipment: 101
+
+4.Display all cargo details using cursor FOR loop
+SQL> BEGIN
+  2      FOR rec IN (SELECT cargo_id, weight FROM cargo) LOOP
+  3          DBMS_OUTPUT.PUT_LINE(rec.cargo_id || ' - ' || rec.weight);
+  4      END LOOP;
+  5  END;
+  6  /
+
+201 - 150
+202 - 200
+
+SQL> COMMIT;
+
+Commit complete.
+
+5.Display payment details using record
+SQL> DECLARE
+  2      CURSOR c3 IS SELECT payment_id, amount FROM payment;
+  3      rec c3%ROWTYPE;
+  4  BEGIN
+  5      OPEN c3;
+  6      LOOP
+  7          FETCH c3 INTO rec;
+  8          EXIT WHEN c3%NOTFOUND;
+  9          DBMS_OUTPUT.PUT_LINE(rec.payment_id || ' - ' || rec.amount);
+ 10      END LOOP;
+ 11      CLOSE c3;
+ 12  END;
+ 13  /
+
+301 - 5000
+
+6.Display cargo with weight greater than 100
+SQL> DECLARE
+  2      CURSOR c4 IS SELECT cargo_id FROM cargo WHERE weight > 100;
+  3      cid NUMBER;
+  4  BEGIN
+  5      OPEN c4;
+  6      LOOP
+  7          FETCH c4 INTO cid;
+  8          EXIT WHEN c4%NOTFOUND;
+  9          DBMS_OUTPUT.PUT_LINE('Cargo: ' || cid);
+ 10      END LOOP;
+ 11      CLOSE c4;
+ 12  END;
+ 13  /
+
+Cargo: 201
+Cargo: 202
+
+SQL> COMMIT;
+
+Commit complete.
+
+7.Display customers and their shipments
+SQL> DECLARE
+  2      CURSOR c5 IS SELECT customer_id FROM customer;
+  3      CURSOR c6(cid NUMBER) IS
+  4      SELECT shipment_id FROM shipment WHERE customer_id=cid;
+  5  BEGIN
+  6      FOR rec1 IN c5 LOOP
+  7          DBMS_OUTPUT.PUT_LINE('Customer: ' || rec1.customer_id);
+  8          FOR rec2 IN c6(rec1.customer_id) LOOP
+  9              DBMS_OUTPUT.PUT_LINE('  Shipment: ' || rec2.shipment_id);
+ 10          END LOOP;
+ 11      END LOOP;
+ 12  END;
+ 13  /
+
+Customer: 1
+  Shipment: 101
+
+8.Update payment amount using cursor
+SQL> DECLARE
+  2      CURSOR c7 IS SELECT payment_id, amount FROM payment FOR UPDATE;
+  3  BEGIN
+  4      FOR rec IN c7 LOOP
+  5          UPDATE payment SET amount = rec.amount + 1000
+  6          WHERE CURRENT OF c7;
+  7      END LOOP;
+  8  END;
+  9  /
+
+PL/SQL procedure successfully completed.
+
+SQL> COMMIT;
+
+Commit complete.
+
+9.Delete cargo with low weight
+SQL> DECLARE
+  2      CURSOR c8 IS SELECT cargo_id FROM cargo WHERE weight < 100 FOR UPDATE;
+  3  BEGIN
+  4      FOR rec IN c8 LOOP
+  5          DELETE FROM cargo WHERE CURRENT OF c8;
+  6      END LOOP;
+  7  END;
+  8  /
+
+PL/SQL procedure successfully completed.
+
+10.Fetch multiple customer names using BULK COLLECT
+SQL> DECLARE
+  2      TYPE t_name IS TABLE OF customer.customer_name%TYPE;
+  3      names t_name;
+  4  BEGIN
+  5      SELECT customer_name BULK COLLECT INTO names FROM customer;
+  6      FOR i IN 1..names.COUNT LOOP
+  7          DBMS_OUTPUT.PUT_LINE(names(i));
+  8      END LOOP;
+  9  END;
+ 10  /
+
+Arun
+Kiran
+
+SQL> COMMIT;
+
+Commit complete.
+
+11.Handle exception using cursor
+SQL> DECLARE
+  2      CURSOR c9 IS SELECT customer_name FROM customer;
+  3      cname VARCHAR2(20);
+  4  BEGIN
+  5      OPEN c9;
+  6      FETCH c9 INTO cname;
+  7      DBMS_OUTPUT.PUT_LINE(cname);
+  8      CLOSE c9;
+  9  EXCEPTION
+ 10      WHEN OTHERS THEN
+ 11          DBMS_OUTPUT.PUT_LINE('Error occurred');
+ 12  END;
+ 13  /
+
+Arun

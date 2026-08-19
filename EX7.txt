@@ -1,0 +1,78 @@
+Declare cursor to count number of employees residing in ‘sivakasi’ and earning salary higher than average salary of their departments with necessary exception handling.
+
+SQL> CREATE TABLE employees (
+  2      emp_id NUMBER PRIMARY KEY,
+  3      emp_name VARCHAR2(50),
+  4      city VARCHAR2(50),
+  5      salary NUMBER(10, 2),
+  6      dept_id NUMBER
+  7  );
+
+Table created.
+
+SQL> INSERT INTO employees VALUES (1, 'Arun', 'Sivakasi', 50000, 10);
+
+1 row created.
+
+SQL> INSERT INTO employees VALUES (2, 'Bala', 'Sivakasi', 30000, 10);
+
+1 row created.
+
+SQL> INSERT INTO employees VALUES (3, 'Chitra', 'Madurai', 60000, 20);
+
+1 row created.
+
+SQL> INSERT INTO employees VALUES (4, 'Devi', 'Sivakasi', 45000, 20);
+
+1 row created.
+
+SQL> INSERT INTO employees VALUES (5, 'Eshwar', 'Chennai', 55000, 10);
+
+1 row created.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> SET SERVEROUTPUT ON;
+SQL>
+SQL> DECLARE
+  2      CURSOR emp_cursor IS
+  3          SELECT e.emp_id, e.emp_name
+  4          FROM employees e
+  5          WHERE e.city = 'Sivakasi'
+  6          AND e.salary > (
+  7              SELECT AVG(salary)
+  8              FROM employees
+  9              WHERE dept_id = e.dept_id
+ 10          );
+ 11
+ 12      v_count NUMBER := 0;
+ 13      v_emp_rec emp_cursor%ROWTYPE;
+ 14
+ 15  BEGIN
+ 16      OPEN emp_cursor;
+ 17      LOOP
+ 18          FETCH emp_cursor INTO v_emp_rec;
+ 19          EXIT WHEN emp_cursor%NOTFOUND;
+ 20          v_count := v_count + 1;
+ 21      END LOOP;
+ 22      CLOSE emp_cursor;
+ 23
+ 24      DBMS_OUTPUT.PUT_LINE('Total employees in Sivakasi earning above dept average: ' || v_count);
+ 25
+ 26  EXCEPTION
+ 27      WHEN CURSOR_ALREADY_OPEN THEN
+ 28          DBMS_OUTPUT.PUT_LINE('Error: Cursor is already open.');
+ 29      WHEN NO_DATA_FOUND THEN
+ 30          DBMS_OUTPUT.PUT_LINE('Error: No data found in the table.');
+ 31      WHEN OTHERS THEN
+ 32          DBMS_OUTPUT.PUT_LINE('An unexpected error occurred: ' || SQLERRM);
+ 33          IF emp_cursor%ISOPEN THEN
+ 34              CLOSE emp_cursor;
+ 35          END IF;
+ 36  END;
+ 37  /
+Total employees in Sivakasi earning above dept average: 1
+
+PL/SQL procedure successfully completed.

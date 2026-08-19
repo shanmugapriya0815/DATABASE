@@ -1,0 +1,235 @@
+DATA BASE
+
+Implementation of Data Definition Language (DDL) Commands
+
+Aim
+
+To create and modify the existing table structures using DDL commands.
+
+DDL Commands
+
+CREATE, ALTER, TRUNCATE, DROP
+Movie Table
+CREATE TABLE MOVIE (
+    movie_id NUMBER(5) PRIMARY KEY,
+    title VARCHAR2(100) NOT NULL,
+    genre VARCHAR2(30),
+    language VARCHAR2(20),
+    released_date DATE,
+    duration NUMBER(3),
+    rating NUMBER(3,1),
+    CONSTRAINT movie_rating_chk CHECK (rating BETWEEN 0 AND 10),
+    CONSTRAINT movie_duration_chk CHECK (duration > 0)
+);
+
+Director Table
+
+CREATE TABLE DIRECTOR (
+    director_id NUMBER(5) PRIMARY KEY,
+    director_name VARCHAR2(100) NOT NULL,
+    experience NUMBER(2),
+    contact_details VARCHAR2(15),
+    nationality VARCHAR2(50),
+    movie_id NUMBER(5),
+    CONSTRAINT dir_mov_fk FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id)
+);
+
+Actor Table
+
+CREATE TABLE ACTOR (
+    actor_id NUMBER(5) PRIMARY KEY,
+    actor_name VARCHAR2(100) NOT NULL,
+    gender CHAR(1) CHECK (gender IN ('M','F','O')),
+    age NUMBER(3),
+    contact_details VARCHAR2(15),
+    movie_id NUMBER(5),
+    CONSTRAINT act_mov_fk FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id)
+);
+Review Table
+
+CREATE TABLE REVIEW (
+    review_id NUMBER(5) PRIMARY KEY,
+    rating NUMBER(3,1) CHECK (rating BETWEEN 0 AND 10),
+    review_date DATE,
+    movie_id NUMBER(5),
+    CONSTRAINT review_mov_fk FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id)
+);
+
+User Table
+
+CREATE TABLE USER (
+    user_id NUMBER(5) PRIMARY KEY,
+    name VARCHAR2(100) NOT NULL,
+    email VARCHAR2(100) UNIQUE,
+    phone VARCHAR2(15),
+    password VARCHAR2(50),
+    movie_id NUMBER(5),
+    CONSTRAINT user_mov_fk FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id)
+);
+
+Show Table
+
+CREATE TABLE SHOW (
+    show_id NUMBER(5) PRIMARY KEY,
+    show_date DATE,
+    show_time VARCHAR2(10),
+    ticket_price NUMBER(6,2),
+    movie_id NUMBER(5),
+    CONSTRAINT show_mov_fk FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id)
+);
+
+Theatre Table
+
+CREATE TABLE THEATRE (
+    theatre_id NUMBER(5) PRIMARY KEY,
+    theatre_name VARCHAR2(100) NOT NULL,
+    location VARCHAR2(100),
+    seating_capacity NUMBER(5),
+    movie_id NUMBER(5),
+    CONSTRAINT theatre_mov_fk FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id)
+);
+Movie_Theatre Table
+
+CREATE TABLE MOVIE_THEATRE (
+    movie_id NUMBER(5),
+    theatre_id NUMBER(5),
+    from_date DATE,
+    to_date DATE,
+    CONSTRAINT mov_thea_pk PRIMARY KEY (movie_id, theatre_id, from_date),
+    CONSTRAINT mov_thea_fk1 FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id),
+    CONSTRAINT mov_thea_fk2 FOREIGN KEY (theatre_id)
+    REFERENCES THEATRE(theatre_id)
+);
+
+Movie_Actor Table
+
+CREATE TABLE MOVIE_ACTOR (
+    movie_id NUMBER(5),
+    actor_id NUMBER(5),
+    role VARCHAR2(50),
+    CONSTRAINT mov_act_pk PRIMARY KEY (movie_id, actor_id),
+    CONSTRAINT mov_act_fk1 FOREIGN KEY (movie_id)
+    REFERENCES MOVIE(movie_id),
+    CONSTRAINT mov_act_fk2 FOREIGN KEY (actor_id)
+    REFERENCES ACTOR(actor_id)
+);
+
+
+
+
+
+Queries 
+
+
+DATA BASE
+SQL Queries – Movie Management System
+
+1. List all movies
+SELECT * FROM MOVIE;
+
+2. Display all theatres and their locations
+SELECT theatre_name, location FROM THEATRE;
+
+3. Select all shows with their date
+SELECT show_id, show_date FROM SHOW;
+
+4. Find all movies in Tamil language
+SELECT * FROM MOVIE WHERE language = 'Tamil';
+
+5. Find movies with rating greater than 8
+SELECT * FROM MOVIE WHERE rating > 8;
+
+6. Find movies with duration between 120 and 180 minutes
+SELECT * FROM MOVIE WHERE duration BETWEEN 120 AND 180;
+
+7. Find theatres located in Chennai or Madurai
+SELECT * FROM THEATRE 
+WHERE location LIKE '%Chennai%' 
+OR location LIKE '%Madurai%';
+
+8. Find shows with ticket price greater than 150
+SELECT * FROM SHOW WHERE ticket_price > 150;
+
+9. Find movies with genre ‘Action’ or ‘Drama’
+SELECT * FROM MOVIE 
+WHERE genre = 'Action' OR genre = 'Drama';
+
+10. List movies ordered by rating (ascending)
+SELECT * FROM MOVIE ORDER BY rating ASC;
+
+11. List movies ordered by duration (descending)
+SELECT * FROM MOVIE ORDER BY duration DESC;
+
+12. Show shows ordered by show date
+SELECT * FROM SHOW ORDER BY show_date DESC;
+
+13. List all distinct movie languages
+SELECT DISTINCT language FROM MOVIE;
+
+14. List all distinct movie genres
+SELECT DISTINCT genre FROM MOVIE;
+
+15. Find total number of movies
+SELECT COUNT(*) AS total_movies FROM MOVIE;
+
+16. Find average movie rating
+SELECT AVG(rating) AS avg_rating FROM MOVIE;
+
+17. Find maximum and minimum movie duration
+SELECT MAX(duration) AS max_duration,
+       MIN(duration) AS min_duration
+FROM MOVIE;
+
+18. Find total number of shows
+SELECT COUNT(*) AS total_shows FROM SHOW;
+
+19. Find total number of theatres
+SELECT COUNT(*) AS total_theatres FROM THEATRE;
+
+20. Find shows conducted in the year 2025
+SELECT * FROM SHOW 
+WHERE EXTRACT(YEAR FROM show_date) = 2025;
+
+21. Find shows scheduled in the last 30 days
+SELECT * FROM SHOW 
+WHERE show_date >= SYSDATE - 30;
+
+22. Count number of shows per month
+SELECT TO_CHAR(show_date, 'MM-YYYY') AS month,
+       COUNT(*) 
+FROM SHOW
+GROUP BY TO_CHAR(show_date, 'MM-YYYY');
+
+23. Find number of movies in each language
+SELECT language, COUNT(*) 
+FROM MOVIE 
+GROUP BY language;
+
+24. Find number of shows per movie
+SELECT movie_id, COUNT(*) 
+FROM SHOW 
+GROUP BY movie_id;
+
+25. Find number of shows per theatre
+SELECT theatre_id, COUNT(*) 
+FROM SHOW 
+GROUP BY theatre_id;
+
+26. Find genres having more than 2 movies
+SELECT genre, COUNT(*) 
+FROM MOVIE 
+GROUP BY genre 
+HAVING COUNT(*) > 2;
+
+27. Find languages with average rating greater than 7
+SELECT language, AVG(rating) 
+FROM MOVIE 
+GROUP BY language 
+HAVING AVG(rating) > 7;
